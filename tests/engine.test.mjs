@@ -190,3 +190,20 @@ test('игра до 200 заканчивается сразу после рау�
   assert.equal(s.over, true);
   assert.equal(s.totals[s.winners[0]], Math.max(...s.totals));
 });
+
+test('колода в телефоне: случайная карта только из оставшихся, частоты как у колоды', async () => {
+  const { randomCard, canDraw } = await import('../engine.js');
+  const s = replay(['A', 'B'], []);
+  const seen = {};
+  let a = 12345;
+  const rnd = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+  for (let k = 0; k < 20000; k++) { const c = randomCard(s, rnd); seen[c] = (seen[c] || 0) + 1; }
+  assert.ok(Math.abs(seen['12'] / 20000 - 12 / 94) < 0.02, '12 должна выпадать ~13%');
+  assert.ok(!seen['13']);
+  // вся колода вытянута — следующая из сброса, а карты, которых нет нигде, не выпадают
+  const s2 = newGame(['A', 'B']);
+  for (const c of ALL) { s2.discard[c] = s2.deck[c]; s2.deck[c] = 0; }
+  s2.discard['5'] = 0;
+  for (let k = 0; k < 2000; k++) assert.notEqual(randomCard(s2, rnd), '5');
+  assert.equal(canDraw(s2, '5'), false);
+});

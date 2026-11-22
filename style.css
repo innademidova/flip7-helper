@@ -145,3 +145,47 @@ tr.sum td { font-weight: 900; font-size: 16px; border-bottom: 0; }
 @media (max-height: 640px) { .now { min-height: 92px; padding: 6px 8px; } .who b, .who .pts { font-size: 22px; } .adv b { font-size: 18px; } .cd { height: 26px; font-size: 14px; } }
 .k b small { display: block; font-size: 12px; font-weight: 700; margin-top: 4px; letter-spacing: 0; }
 .tg b small { font-size: 14px; font-weight: 600; color: var(--mut); }
+
+/* выбор режима */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg button { min-height: 76px; border-radius: 14px; background: var(--panel); border: 3px solid transparent; font-weight: 800; font-size: 16px; padding: 8px; }
+.seg button small { display: block; font-weight: 500; font-size: 12px; color: var(--mut); margin-top: 4px; }
+.seg button.on { border-color: var(--go); background: #143323; }
+
+/* колода в телефоне */
+.dealer { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
+.table { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.flip { height: 100%; max-height: 300px; min-height: 120px; aspect-ratio: 5 / 7; perspective: 800px; }
+.flip.fresh .face { animation: flipin .35s ease-out; }
+@keyframes flipin { from { transform: rotateY(90deg) scale(.9); } to { transform: none; } }
+.face { position: relative; width: 100%; height: 100%; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); border: 4px solid rgba(255,255,255,.85); }
+.face b { font-size: clamp(56px, 18vh, 120px); font-weight: 900; line-height: 1; }
+.face small { font-size: 15px; font-weight: 800; margin-top: 6px; }
+.face i { position: absolute; left: 10px; top: 6px; font-style: normal; font-weight: 900; font-size: 20px; }
+.face i.br { left: auto; top: auto; right: 10px; bottom: 6px; transform: rotate(180deg); }
+.face.n { background: var(--key); color: var(--keyT); }
+.face.m { background: var(--mod); color: #111; }
+.face.f { background: var(--fr); color: #062538; }
+.face.t { background: var(--t3); color: #2d2500; }
+.face.s { background: var(--sc); color: #3b0b25; }
+.face.back { background: repeating-linear-gradient(45deg, #f6b73c 0 12px, #f58bc3 12px 24px); color: #111; }
+.face.back b { background: #fff; border-radius: 14px; padding: 4px 18px; font-size: clamp(44px, 12vh, 80px); }
+.face.back small { background: #fff; border-radius: 8px; padding: 2px 8px; }
+.note { margin: 0; font-size: 16px; text-align: center; color: #d6dceb; min-height: 22px; }
+.dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dbtn { min-height: 110px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 4px solid transparent; }
+.dbtn b { font-size: clamp(26px, 8vw, 38px); font-weight: 900; }
+.dbtn small { font-size: 13px; font-weight: 600; margin-top: 4px; opacity: .85; }
+.dbtn.take { background: #2563eb; color: #fff; }
+.dbtn.stay { background: var(--go); color: #052e14; }
+.dbtn.wide { grid-column: span 2; }
+.dbtn.hint { border-color: var(--t3); box-shadow: 0 0 0 3px rgba(245, 215, 66, .35); }
+.dbtn:disabled { opacity: .4; }
+.dbtn:active { transform: scale(.97); filter: brightness(1.15); }
+.dundo { height: 48px; border-radius: 14px; background: #334155; font-weight: 700; font-size: 16px; }
+@media (max-height: 640px) { .dbtn { min-height: 84px; } .flip { max-height: 200px; } }
+.flip { container-type: size; }
+.face b { font-size: min(62cqw, 46cqh); }
+.face b.l { font-size: min(44cqw, 40cqh); letter-spacing: -2px; }
+.face b.xl { font-size: min(32cqw, 34cqh); letter-spacing: -1px; }
+.face i { font-size: min(9cqw, 20px); }

@@ -55,7 +55,8 @@ function homeView() {
     <button class="big ${cur && !cur.done ? '' : 'primary'}" data-go="#/new">＋ Новая игра</button>
     <div class="howto">
       <b>Как пользоваться</b>
-      <p>Тяните карты как обычно, а на экране тыкайте, какая карта пришла. Кому она — приложение знает само: раздача, ход по кругу, «Тяни ещё 3».</p>
+      <p><b>📱 Тянет телефон</b> — карты не нужны: телефон сам крупье, жмёшь «Сдать» / «Беру» и видишь карту.</p>
+      <p><b>🃏 Настоящая колода</b> — тянете карты как обычно, а на экране тыкаете, какая пришла. Кому она — приложение знает само: раздача, ход по кругу, «Тяни ещё 3».</p>
       <p>Решил не брать — жми <b>✋ Хватит</b>. Карта действия — выбираешь, кому. Очки, вылеты, Flip 7 и вероятности считаются сами.</p>
       <p>Совет: <span class="pill take">БЕРИ</span> <span class="pill edge">50/50</span> <span class="pill stop">ХВАТИТ</span> — по тому, сколько в среднем прибавится или сгорит, если взять ещё карту.</p>
     </div>
@@ -71,12 +72,15 @@ function homeView() {
 function newView() {
   releaseWake();
   let names = S.lastNames.length ? [...S.lastNames] : ['', '', ''];
+  let phone = S.lastPhone ?? true;
   const draw = () => {
     $app.innerHTML = `<div class="page">
       <div class="top"><button class="ib" data-go="#/">←</button><h1>Кто играет?</h1></div>
       <p class="hint">По кругу, начиная с того, кто получит первую карту. Сдающий — последний в списке, дальше сдача переходит по кругу.</p>
       <div class="names">${names.map((n, i) => `<div class="nm"><span class="no">${i + 1}</span><input value="${esc(n)}" placeholder="Игрок ${i + 1}" data-i="${i}" autocomplete="off" enterkeyhint="next"><button class="ib x" data-del="${i}" aria-label="Убрать">✕</button></div>`).join('')}</div>
       ${names.length < 18 ? '<button class="big ghost" data-add>＋ Ещё игрок</button>' : ''}
+      <h2>Карты</h2>
+      <div class="seg"><button class="${phone ? 'on' : ''}" data-phone="1">📱 Тянет телефон<small>колода в телефоне, карты не нужны</small></button><button class="${phone ? '' : 'on'}" data-phone="0">🃏 Настоящая колода<small>тыкаешь, какая пришла</small></button></div>
       <button class="big primary" data-start>Начать игру</button>
     </div>`;
   };
@@ -85,17 +89,19 @@ function newView() {
   $app.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.go) return go(b.dataset.go);
+    if (b.dataset.phone != null) { phone = b.dataset.phone === '1'; draw(); return; }
     if (b.hasAttribute('data-add')) { names.push(''); draw(); $app.querySelectorAll('input')[names.length - 1].focus(); }
     if (b.dataset.del != null) { if (names.length > 2) { names.splice(+b.dataset.del, 1); draw(); } else toast('Нужно минимум 2 игрока'); }
     if (b.hasAttribute('data-start')) {
       const list = names.map((n, i) => n.trim() || 'Игрок ' + (i + 1));
-      startGame(list);
+      S.lastPhone = phone;
+      startGame(list, phone);
     }
   };
 }
 
-function startGame(names) {
-  const g = { id: uid(), names, events: [], created: Date.now(), updated: Date.now(), done: false };
+function startGame(names, phone = S.lastPhone ?? true) {
+  const g = { id: uid(), names, events: [], created: Date.now(), updated: Date.now(), done: false, phone, future: [] };
   S.games.push(g); S.current = g.id; S.lastNames = names; save();
   go('#/g/' + g.id);
 }
@@ -125,11 +131,26 @@ function push(e) {
 function undo() {
   const { g } = G;
   if (!g.events.length) return toast('Отменять нечего');
-  const e = g.events.pop(); g.done = false; g.updated = Date.now(); save();
+  const e = g.events.pop(); g.done = false; g.updated = Date.now();
+  if (g.phone && e.t === 'card') (g.future ||= []).unshift(e.c); // карта возвращается наверх колоды — следующей придёт она же
+  save();
   G.s = E.replay(g.names, g.events);
   toast('Отменено: ' + (e.t === 'card' ? cname(e.c) : e.t === 'stay' ? 'хватит' : e.t === 'target' ? 'выбор цели' : e.t === 'next' ? 'новый раунд' : 'перемешивание'));
   renderGame();
 }
+
+let fresh = false;
+function drawFromPhone() {
+  const { g, s } = G;
+  g.future ||= [];
+  let c = g.future.shift();
+  if (c && !E.canDraw(s, c)) { g.future = []; c = null; }
+  if (!c) c = E.randomCard(s, rand);
+  if (!c) return toast('Колода и сброс пусты', 'bad');
+  fresh = true;
+  push({ t: 'card', c });
+}
+const rand = () => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } catch (e) { console.warn('flip7: crypto недоступен', e); return Math.random(); } };
 
 function announce(entries) {
   const N = (i) => G.g.names[i];
@@ -161,7 +182,7 @@ function renderGame() {
   const adv = p ? E.advice(s, who) : null;
   const deckLeft = E.count(s.deck);
   let ctx = '';
-  if (m === 'deal') ctx = 'раздача — какая карта пришла?';
+  if (m === 'deal') ctx = g.phone ? 'раздача' : 'раздача — какая карта пришла?';
   else if (m === 'turn') ctx = 'ход: берёт карту или хватит?';
   else if (m === 'forced') ctx = `тянет ещё 3 — карта ${4 - r.forced[0].left} из 3`;
   else if (m === 'pending') ctx = 'выбирает, кому карта';
@@ -192,7 +213,7 @@ function renderGame() {
       </div>
       ${advHtml}
     </section>
-    <div class="pad">
+    ${g.phone ? dealerPad(s, m, who, adv) : `<div class="pad">
       ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].map((c) => k(c, 'n', c)).join('')}
       ${['+2', '+4', '+6', '+8', '+10', 'x2'].map((c) => k(c, 'm', c === 'x2' ? '×2' : c)).join('')}
       ${k('0', 'n z', '0')}
@@ -201,16 +222,49 @@ function renderGame() {
       ${k('S', 'a s', '♥<small>2-й шанс</small>')}
       <button class="k undo" data-act="undo"><b>↶</b><small>Назад</small></button>
       <button class="k stay" data-act="stay"${m === 'turn' ? '' : ' disabled'}><b>✋ ХВАТИТ</b><small>${m === 'turn' ? esc(g.names[who]) + ' не берёт' : 'сейчас нельзя'}</small></button>
-    </div>
+    </div>`}
   </div>`;
+  fresh = false;
   if (m === 'pending') pendingSheet();
   else if (m === 'end' || m === 'over') endSheet();
   else closeLayer();
 }
 
+const FACE = { F: ['❄', 'Заморозка', 'f'], T: ['⤵3', 'Тяни ещё 3', 't'], S: ['♥', 'Второй шанс', 's'], x2: ['×2', 'удваивает числа', 'm'] };
+function face(c) {
+  if (!c) return '<div class="face back"><b>7</b><small>колода перемешана</small></div>';
+  const [big, sub, cls] = FACE[c] || (c[0] === '+' ? [c, 'прибавка', 'm'] : [c, '', 'n']);
+  return `<div class="face ${cls}"><i>${big}</i><b class="${[...big].length > 2 ? 'xl' : [...big].length > 1 ? 'l' : ''}">${big}</b>${sub ? `<small>${sub}</small>` : ''}<i class="br">${big}</i></div>`;
+}
+function dealerPad(s, m, who, adv) {
+  const N = (i) => esc(G.g.names[i]);
+  const r = s.round;
+  let last = null, note = '';
+  for (let j = s.log.length - 1; j >= 0; j--) { const e = s.log[j]; if (e.round !== r.no) break; if (e.kind === 'card') { last = e; break; } }
+  if (last) {
+    const after = s.log.slice(s.log.indexOf(last) + 1);
+    const ev = after.find((e) => ['bust', 'saved', 'flip7'].includes(e.kind) && e.who === last.who);
+    note = `${N(last.who)} ${last.via === 'deal' ? 'получает' : 'тянет'}: <b>${cname(last.card)}</b>` + (ev ? (ev.kind === 'bust' ? ' — 💥 вылет!' : ev.kind === 'saved' ? ' — 🛟 спас второй шанс' : ' — 🎉 FLIP 7!') : '');
+  } else note = 'Сейчас первая карта раунда';
+  const busy = !['deal', 'turn', 'forced'].includes(m);
+  let btns;
+  if (m === 'turn') {
+    btns = `<button class="dbtn take ${adv && adv.rec === 'take' ? 'hint' : ''}" data-act="draw"><b>🂠 БЕРУ</b><small>${N(who)} тянет карту</small></button>
+      <button class="dbtn stay ${adv && adv.rec === 'stop' ? 'hint' : ''}" data-act="stay"><b>✋ ХВАТИТ</b><small>забрать ${E.score(r.ps[who])}</small></button>`;
+  } else {
+    btns = `<button class="dbtn take wide" data-act="draw"${busy ? ' disabled' : ''}><b>🂠 ${m === 'forced' ? 'ЕЩЁ КАРТУ' : 'СДАТЬ'}</b><small>${who >= 0 ? 'карта для ' + N(who) : ''}</small></button>`;
+  }
+  return `<div class="dealer">
+    <div class="table"><div class="flip ${fresh ? 'fresh' : ''}">${face(last && last.card)}</div><p class="note">${note}</p></div>
+    <div class="dbtns">${btns}</div>
+    <button class="dundo" data-act="undo">↶ Назад</button>
+  </div>`;
+}
+
 function onGameClick(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.c) return push({ t: 'card', c: b.dataset.c });
+  if (b.dataset.act === 'draw') return drawFromPhone();
   const a = b.dataset.act;
   if (a === 'stay') return push({ t: 'stay' });
   if (a === 'undo') return undo();
@@ -270,7 +324,7 @@ function endSheet() {
     <button class="big ghost" data-act="undo">↶ Назад</button>`, (b) => {
     const a = b.dataset.a;
     if (a === 'next') push({ t: 'next' });
-    if (a === 'again') startGame(g.names);
+    if (a === 'again') startGame(g.names, !!g.phone);
     if (a === 'log') go('#/h/' + g.id);
     if (a === 'home') go('#/');
   });
@@ -280,11 +334,13 @@ function menuSheet() {
   const { g } = G;
   sheet(`<h2>Меню</h2>
     <button class="big" data-a="log">📜 Лог и разбор этой игры</button>
-    <button class="big" data-a="shuffle">🔀 Перемешали сброс в колоду</button>
+    <button class="big" data-a="mode">${g.phone ? '🃏 Перейти на настоящую колоду' : '📱 Пусть карты тянет телефон'}</button>
+    ${g.phone ? '' : '<button class="big" data-a="shuffle">🔀 Перемешали сброс в колоду</button>'}
     <button class="big" data-a="home">🏠 На главную (игра сохранится)</button>
     <button class="big ghost" data-act="close">Закрыть</button>`, (b) => {
     const a = b.dataset.a;
     if (a === 'log') go('#/h/' + g.id);
+    if (a === 'mode') { g.phone = !g.phone; g.future = []; save(); closeLayer(); renderGame(); toast(g.phone ? 'Теперь карты тянет телефон' : 'Теперь тыкаешь карты из настоящей колоды'); }
     if (a === 'shuffle') { closeLayer(); push({ t: 'shuffle' }); toast('Сброс вернулся в колоду'); }
     if (a === 'home') go('#/');
   }, 'closable');

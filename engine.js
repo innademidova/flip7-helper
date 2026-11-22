@@ -363,3 +363,15 @@ export function stats(s) {
   }
   return per;
 }
+
+// Колода в телефоне: случайная карта из того, что реально осталось (как верхняя карта перемешанной колоды).
+// Колода пуста — берём из сброса (его перемешают при взятии).
+export function randomCard(s, rnd = Math.random) {
+  const src = count(s.deck) > 0 ? s.deck : s.discard;
+  const T = count(src);
+  if (!T) return null;
+  let x = Math.floor(rnd() * T);
+  for (const c of ALL) { x -= src[c] || 0; if (x < 0) return c; }
+  return null;
+}
+export function canDraw(s, c) { const src = count(s.deck) > 0 ? s.deck : s.discard; return (src[c] || 0) > 0; }
