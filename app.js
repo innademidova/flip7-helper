@@ -233,7 +233,7 @@ function sheet(html, onClick, cls = '') {
 function closeLayer() { $layer.className = ''; $layer.innerHTML = ''; $layer.onclick = null; }
 
 const ABOUT = {
-  F: 'Заморозка: игрок сразу забирает свои очки и выходит из раунда.',
+  F: 'Заморозка: игрок сразу забирает свои очки и выходит из раунда. По правилам можно и себе — это как «хватит», когда риск большой.',
   T: 'Тяни ещё 3: игрок обязан взять 3 карты подряд (вылетит — стоп).',
   S: 'Второй шанс у тебя уже есть — этот отдай сопернику без шанса.',
 };
@@ -247,7 +247,7 @@ function pendingSheet() {
     <div class="targets n${Math.min(opts.length, 6)}">${opts.map((i) => {
       const p = s.round.ps[i], a = E.advice(s, i);
       const extra = it.card === 'T' ? `3 карты: ${sign(E.forcedGain(s, i))}` : `риск ${pct(a.risk)}`;
-      return `<button class="tg ${i === best ? 'best' : ''}" data-p="${i}"><b>${i === it.from ? 'Себе' : esc(g.names[i])}</b><span>${E.score(p)} очк. · ${extra}</span>${i === best ? '<em>★ совет</em>' : ''}</button>`;
+      return `<button class="tg ${i === best ? 'best' : ''}" data-p="${i}"><b>${i === it.from ? 'Себе' + (it.card === 'F' ? ' <small>(забрать очки)</small>' : '') : esc(g.names[i])}</b><span>${E.score(p)} очк. · ${extra}</span>${i === best ? '<em>★ совет</em>' : ''}</button>`;
     }).join('')}</div>
     <button class="big ghost" data-act="undo">↶ Назад (ошибся картой)</button>`, (b) => {
     if (b.dataset.p != null) push({ t: 'target', p: +b.dataset.p });

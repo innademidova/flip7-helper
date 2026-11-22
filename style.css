@@ -144,3 +144,4 @@ tr.sum td { font-weight: 900; font-size: 16px; border-bottom: 0; }
 @media (min-height: 820px) { .now { min-height: 124px; } .who b, .who .pts { font-size: 30px; } }
 @media (max-height: 640px) { .now { min-height: 92px; padding: 6px 8px; } .who b, .who .pts { font-size: 22px; } .adv b { font-size: 18px; } .cd { height: 26px; font-size: 14px; } }
 .k b small { display: block; font-size: 12px; font-weight: 700; margin-top: 4px; letter-spacing: 0; }
+.tg b small { font-size: 14px; font-weight: 600; color: var(--mut); }
