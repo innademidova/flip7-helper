@@ -1,18 +1,18 @@
-# Flip 7 — помощник
+# Flip 7 helper
 
-Сайт-приложение для карточной игры Flip 7. Два режима: «📱 Тянет телефон» (телефон — крупье с виртуальной колодой) или «🃏 Настоящая колода» (тыкаешь, какая карта пришла), а оно само считает очки, вылеты, Flip 7, «Тяни ещё 3», заморозку и второй шанс, и на каждом ходу советует, брать карту или хватит (риск вылета и среднее изменение очков по оставшейся колоде).
+A web app for the Flip 7 card game. Two modes: "📱 Phone draws" (the phone is the dealer with a virtual deck) or "🃏 Real deck" (tap which card came). It counts points, busts, Flip 7, Flip Three, Freeze and Second Chance, and on every turn advises whether to hit or stay (bust risk and the average score change based on the remaining deck).
 
-Сайт: https://innademidova.github.io/flip7-helper/ — открыть на телефоне → «Добавить на главный экран». Работает без интернета, всё хранится только на телефоне.
+Site: https://innademidova.github.io/flip7-helper/ - open it on the phone → "Add to Home Screen". Works offline; everything is stored only on the phone.
 
-## Правила, которые считает приложение
-- Колода 94 карты: 12×«12», 11×«11» … 1×«1», 1×«0»; +2, +4, +6, +8, +10, ×2; по 3 «Заморозка», «Тяни ещё 3», «Второй шанс».
-- Раздача по одной карте по кругу, потом ход по кругу: берёшь или хватит. Повтор числа — вылет, 0 за раунд.
-- 7 разных чисел — Flip 7: +15 и раунд сразу кончается.
-- Очки: сумма чисел (×2 удваивает только числа) + плюсы.
-- Заморозка и «Тяни ещё 3» отдаются любому активному игроку (себе тоже). Если они пришли во время «Тяни ещё 3», ждут конца тройки; вылетел — сгорают.
-- Второй шанс спасает от одного повтора; второй такой же — отдать сопернику без шанса.
-- Колода кончилась — мешается сброс. Игра до 200 после конца раунда; сдающий сдвигается по кругу.
+## Rules the app counts
+- Deck of 94 cards: 12×"12", 11×"11" ... 1×"1", 1×"0"; +2, +4, +6, +8, +10, ×2; 3 each of Freeze, Flip Three and Second Chance.
+- One card is dealt to each player in turn, then turns go around: hit or stay. A duplicate number busts, 0 for the round.
+- 7 different numbers is a Flip 7: +15 and the round ends at once.
+- Points: sum of numbers (×2 doubles only numbers) + bonuses.
+- Freeze and Flip Three go to any active player (yourself too). If they come during a Flip Three, they wait until the three cards are done; on a bust they burn.
+- Second Chance saves from one duplicate; a second one must go to an opponent without one.
+- When the deck runs out the discard pile is shuffled. The game goes to 200 at the end of a round; the dealer moves around the table.
 
-## Проверка
-- `node --test tests/*.test.mjs` — правила движка.
-- `node tests/simulate.mjs 400` — эмулятор: сотни партий разными стратегиями, проверка, что карты не теряются и счёт сходится; пример логов в `tests/sample-games.txt`.
+## Checks
+- `node --test tests/*.test.mjs` - engine rules.
+- `node tests/simulate.mjs 400` - simulator: hundreds of games with different strategies, checks that no cards get lost and scores add up; sample logs in `tests/sample-games.txt`.

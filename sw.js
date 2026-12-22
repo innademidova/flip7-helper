@@ -1,6 +1,6 @@
-// Офлайн: весь сайт в кеше. Сначала сеть (свежая версия), без интернета — из кеша.
-// При каждом изменении сайта поднимай VERSION.
-const VERSION = 'flip7-v3';
+// Offline: the whole site is cached. Network first (fresh version), from the cache when offline.
+// Bump VERSION on every site change.
+const VERSION = 'flip7-v4';
 const FILES = [
   './', './index.html', './style.css', './app.js', './engine.js', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',

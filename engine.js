@@ -1,18 +1,18 @@
-// Движок Flip 7: состояние игры целиком выводится из списка нажатий (events).
-// Чистые функции, без DOM — их же гоняют тесты и эмулятор.
-// События: {t:'card', c:'7'|'+4'|'x2'|'F'|'T'|'S'} · {t:'stay'} · {t:'target', p:номер игрока} · {t:'next'} · {t:'shuffle'}
+// Flip 7 engine: the whole game state is derived from the list of taps (events).
+// Pure functions without DOM; the tests and the simulator run the same code.
+// Events: {t:'card', c:'7'|'+4'|'x2'|'F'|'T'|'S'} · {t:'stay'} · {t:'target', p:player index} · {t:'next'} · {t:'shuffle'}
 
 export const NUMBERS = Array.from({ length: 13 }, (_, i) => String(i));
 export const MODS = ['+2', '+4', '+6', '+8', '+10', 'x2'];
-export const ACTIONS = ['F', 'T', 'S']; // Заморозка, Тяни ещё 3, Второй шанс
+export const ACTIONS = ['F', 'T', 'S']; // Freeze, Flip Three, Second Chance
 export const ALL = [...NUMBERS, ...MODS, ...ACTIONS];
 export const GOAL = 200;
 export const FLIP7_BONUS = 15;
-const NAME = { F: 'Заморозка', T: 'Тяни ещё 3', S: 'Второй шанс', x2: '×2' };
+const NAME = { F: 'Freeze', T: 'Flip Three', S: 'Second Chance', x2: '×2' };
 export const cardName = (c) => NAME[c] || c;
 export const isNum = (c) => /^\d+$/.test(c);
 
-// Колода 94 карты: 0 — одна, 1 — одна, 2 — две … 12 — двенадцать; +2…+10 и ×2 по одной; действий по три.
+// Deck of 94 cards: 0 - one, 1 - one, 2 - two ... 12 - twelve; +2...+10 and ×2 one each; three of each action.
 export function fullDeck() {
   const d = {};
   for (const n of NUMBERS) d[n] = Math.max(1, +n);
@@ -51,7 +51,7 @@ const nextActive = (s, from) => {
   return -1;
 };
 
-// Кому достаётся следующая нажатая карта (-1 — сейчас карта не нужна: выбор цели или конец раунда).
+// Who gets the next tapped card (-1 means no card is needed now: choosing a target or end of round).
 export function receiver(s) {
   const r = s.round;
   if (!r || r.ended || r.pending.length) return -1;
@@ -64,7 +64,7 @@ export function receiver(s) {
   return r.turn;
 }
 
-// Что сейчас ждёт приложение: 'deal' | 'turn' | 'forced' | 'pending' | 'end' | 'over'
+// What the app is waiting for now: 'deal' | 'turn' | 'forced' | 'pending' | 'end' | 'over'
 export function mode(s) {
   const r = s.round;
   if (s.over) return 'over';
@@ -74,7 +74,7 @@ export function mode(s) {
   return r.phase === 'deal' ? 'deal' : 'turn';
 }
 
-// Кому можно отдать карту из очереди выбора.
+// Who a card from the choice queue can be given to.
 export function options(s, item = s.round.pending[0]) {
   if (!item) return [];
   const ps = s.round.ps;
@@ -117,7 +117,7 @@ function give(s, i, c, inForced) {
     else { p.cards.pop(); r.pending.push({ card: 'S', from: i }); }
   } else {
     p.cards.pop();
-    if (inForced) p.deferred.push(c); // во время «Тяни ещё 3» Заморозка и ещё-3 ждут конца тройки
+    if (inForced) p.deferred.push(c); // during Flip Three, Freeze and Flip Three wait until the three cards are done
     else r.pending.push({ card: c, from: i });
   }
 }
@@ -178,10 +178,10 @@ function endRound(s) {
   if (best >= GOAL) { s.over = true; s.winners = s.totals.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0); }
 }
 
-// Совет для игрока i: шанс вылететь следующей картой и среднее изменение очков, если взять карту.
+// Advice for player i: chance to bust on the next card and the average score change if they take a card.
 export function advice(s, i) {
   const r = s.round, p = r.ps[i];
-  const deck = count(s.deck) > 0 ? s.deck : s.discard; // колода пустая — следующую возьмут из перемешанного сброса
+  const deck = count(s.deck) > 0 ? s.deck : s.discard; // empty deck: the next card comes from the shuffled discard pile
   const T = count(deck) || 1;
   const cur = score(p), numSum = p.nums.reduce((a, b) => a + +b, 0), mult = p.x2 ? 2 : 1;
   let bust = 0, ev = 0;
@@ -199,15 +199,15 @@ export function advice(s, i) {
   let rec, why = '';
   const mine = s.totals[i] + cur;
   const rival = Math.max(-1, ...r.ps.map((q, j) => (j === i ? -1 : s.totals[j] + score(q))));
-  if (!p.nums.length) { rec = 'take'; why = 'пусто — рисковать нечем'; }
-  else if (mine >= GOAL && mine > rival) { rec = 'stop'; why = `уже ${mine} — хватает на победу`; }
-  else if (Math.abs(ev) < 1) { rec = 'edge'; why = 'почти без разницы'; }
+  if (!p.nums.length) { rec = 'take'; why = 'empty hand - nothing to risk'; }
+  else if (mine >= GOAL && mine > rival) { rec = 'stop'; why = `already ${mine} - enough to win`; }
+  else if (Math.abs(ev) < 1) { rec = 'edge'; why = 'makes almost no difference'; }
   else rec = ev > 0 ? 'take' : 'stop';
   return { risk, bust, ev, rec, why, sc: p.sc, left: T };
 }
 
-// Точное ожидание изменения очков, если игрок обязан взять k карт подряд (без возврата карт в колоду).
-// Карты действий считаем «пустыми» картами, второй шанс — защитой от одного повтора.
+// Exact expected score change if the player must take k cards in a row (no cards return to the deck).
+// Action cards count as "empty" cards; Second Chance protects against one duplicate.
 export function forcedGain(s, j, k = 3) {
   const p = s.round.ps[j];
   const deck = { ...(count(s.deck) > 0 ? s.deck : s.discard) };
@@ -237,7 +237,7 @@ export function forcedGain(s, j, k = 3) {
   return go(p.nums, p.mods.reduce((a, b) => a + b, 0), p.x2, p.sc, k, false) - cur;
 }
 
-// Подсказка, кому отдать карту действия (для окна выбора).
+// Hint for who should get an action card (for the choice sheet).
 export function suggestTarget(s) {
   const item = s.round.pending[0];
   const o = options(s, item);
@@ -249,7 +249,7 @@ export function suggestTarget(s) {
     const self = j === item.from;
     if (item.card === 'T') v = self ? forcedGain(s, j) : -forcedGain(s, j);
     else if (item.card === 'F') v = self ? Math.max(0, -evOf(j)) + 0.01 * score(s.round.ps[j]) : Math.max(0, evOf(j)) + 0.001 * s.totals[j];
-    else v = -(s.totals[j] + score(s.round.ps[j])); // Второй шанс — самому слабому сопернику
+    else v = -(s.totals[j] + score(s.round.ps[j])); // Second Chance goes to the weakest opponent
     if (v > bestV) { bestV = v; best = j; }
   }
   return best;
@@ -301,7 +301,7 @@ export function replay(names, events) {
   return s;
 }
 
-// Карты, которые сейчас лежат на столе (для проверки, что ни одна карта не потерялась).
+// Cards lying on the table now (to check that no card got lost).
 export function inPlay(s) {
   const o = zero();
   if (!s.round.ended) {
@@ -312,39 +312,39 @@ export function inPlay(s) {
 }
 
 const pct = (x) => Math.round(x * 100) + '%';
-const REC = { take: 'бери', stop: 'хватит', edge: 'без разницы' };
-// Строки лога для разбора игры.
+const REC = { take: 'hit', stop: 'stay', edge: 'no difference' };
+// Log lines for the game review.
 export function logLines(s) {
   const N = (i) => s.names[i];
   const out = [];
   let pendingPts = null;
   for (const e of s.log) {
-    const R = 'Р' + e.round + ' · ';
+    const R = 'R' + e.round + ' · ';
     switch (e.kind) {
       case 'card': {
-        let how = e.via === 'deal' ? 'раздача' : e.via === 'forced' ? `тянет ещё 3 (осталось ${e.forcedLeft})` : 'взял';
+        let how = e.via === 'deal' ? 'deal' : e.via === 'forced' ? `Flip Three (${e.forcedLeft} left)` : 'hit';
         let tail = '';
-        if (e.adv) tail = ` [риск ${pct(e.adv.risk)}, ожидание ${e.adv.ev >= 0 ? '+' : ''}${e.adv.ev.toFixed(1)}, совет: ${REC[e.adv.rec]}${e.adv.rec === 'stop' ? ' ✗ не послушал' : ''}]`;
+        if (e.adv) tail = ` [risk ${pct(e.adv.risk)}, expected ${e.adv.ev >= 0 ? '+' : ''}${e.adv.ev.toFixed(1)}, advice: ${REC[e.adv.rec]}${e.adv.rec === 'stop' ? ' ✗ ignored' : ''}]`;
         pendingPts = { text: `${R}${N(e.who)}: ${how} ${cardName(e.card)}${tail}`, who: e.who };
         out.push(pendingPts);
         break;
       }
       case 'pts': if (pendingPts && pendingPts.who === e.who) pendingPts.text += ` → ${e.pts}`; pendingPts = null; break;
-      case 'stay': out.push({ text: `${R}${N(e.who)}: ХВАТИТ с ${e.pts} [риск был ${pct(e.adv.risk)}, совет: ${REC[e.adv.rec]}${e.adv.rec === 'take' ? ' ✗ не послушал' : ''}]` }); break;
-      case 'bust': out.push({ text: `${R}💥 ${N(e.who)} вылетел — вторая ${e.card}`, bad: true }); break;
-      case 'saved': out.push({ text: `${R}🛟 ${N(e.who)}: второй шанс спас от второй ${e.card}` }); break;
+      case 'stay': out.push({ text: `${R}${N(e.who)}: STAY with ${e.pts} [risk was ${pct(e.adv.risk)}, advice: ${REC[e.adv.rec]}${e.adv.rec === 'take' ? ' ✗ ignored' : ''}]` }); break;
+      case 'bust': out.push({ text: `${R}💥 ${N(e.who)} busted - second ${e.card}`, bad: true }); break;
+      case 'saved': out.push({ text: `${R}🛟 ${N(e.who)}: Second Chance saved them from a second ${e.card}` }); break;
       case 'flip7': out.push({ text: `${R}🎉 ${N(e.who)}: FLIP 7! +${FLIP7_BONUS}`, good: true }); break;
-      case 'target': out.push({ text: `${R}${N(e.who)} → ${cardName(e.card)} → ${e.to === e.who ? 'себе' : N(e.to)}` }); break;
-      case 'lost': out.push({ text: `${R}${cardName(e.card)} (${N(e.who)}) ушла в сброс` }); break;
-      case 'reshuffle': out.push({ text: `${R}🔀 сброс перемешан в колоду${e.auto ? ' (колода кончилась)' : ''}` }); break;
-      case 'warn': out.push({ text: `${R}⚠ карты ${cardName(e.card)} уже не было в колоде — проверь`, bad: true }); break;
-      case 'end': out.push({ text: `${R}ИТОГ: ` + s.names.map((n, i) => `${n} +${e.scores[i]} = ${e.totals[i]}`).join(', '), head: true }); break;
+      case 'target': out.push({ text: `${R}${N(e.who)} → ${cardName(e.card)} → ${e.to === e.who ? 'self' : N(e.to)}` }); break;
+      case 'lost': out.push({ text: `${R}${cardName(e.card)} (${N(e.who)}) went to the discard pile` }); break;
+      case 'reshuffle': out.push({ text: `${R}🔀 discard pile shuffled into the deck${e.auto ? ' (the deck ran out)' : ''}` }); break;
+      case 'warn': out.push({ text: `${R}⚠ the ${cardName(e.card)} card was no longer in the deck - check`, bad: true }); break;
+      case 'end': out.push({ text: `${R}RESULT: ` + s.names.map((n, i) => `${n} +${e.scores[i]} = ${e.totals[i]}`).join(', '), head: true }); break;
     }
   }
   return out;
 }
 
-// Сводка для разбора: сколько раз слушались совета и чем кончилось.
+// Summary for the review: how often the advice was followed and how it ended.
 export function stats(s) {
   const per = s.names.map(() => ({ decisions: 0, followed: 0, busts: 0, bustsAgainst: 0, flip7: 0, stays: 0 }));
   let lastAdv = null;
@@ -364,8 +364,8 @@ export function stats(s) {
   return per;
 }
 
-// Колода в телефоне: случайная карта из того, что реально осталось (как верхняя карта перемешанной колоды).
-// Колода пуста — берём из сброса (его перемешают при взятии).
+// Deck in the phone: a random card from what is really left (like the top card of a shuffled deck).
+// The deck is empty: take from the discard pile (it is shuffled when taken).
 export function randomCard(s, rnd = Math.random) {
   const src = count(s.deck) > 0 ? s.deck : s.discard;
   const T = count(src);

@@ -1,7 +1,7 @@
 {
-  "name": "Flip 7 — помощник",
+  "name": "Flip 7 helper",
   "short_name": "Flip 7",
-  "description": "Счёт и вероятности для карточной игры Flip 7. Работает без интернета.",
+  "description": "Score and probabilities for the Flip 7 card game. Works offline.",
   "lang": "ru",
   "start_url": "./index.html",
   "scope": "./",
